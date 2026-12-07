@@ -9,10 +9,10 @@ class InitialModeTest < IntegrationTestCase
     command = "git cococo --init append_file #{new_file_path} wrote."
     run_command(command)
 
-    @repository = Git.open(".")
+    @repository_path = Pathname(".")
     assert_untracked_files([])
-    assert_equal("run: #{command}", @repository.log.first.message)
-    assert_equal(1, @repository.log.size)
+    assert_equal("run: #{command}", last_commit_message)
+    assert_equal(1, commit_count)
     assert_equal("wrote.\n", new_file_path.read)
   end
 
@@ -23,14 +23,13 @@ class InitialModeTest < IntegrationTestCase
     ]
     run_command(*command)
 
-    repository_path = Pathname("blog")
-    @repository = Git.open(repository_path.to_s)
+    @repository_path = Pathname("blog")
     assert_untracked_files([])
     assert_equal("run: #{command[0 .. -2].join(" ")} '#{command[-1]}'",
-                 @repository.log.first.message)
-    assert_equal(1, @repository.log.size)
+                 last_commit_message)
+    assert_equal(1, commit_count)
     assert_equal("Today is sunny!\n",
-                 (repository_path / "2017-10-25-sunny.txt").read)
+                 (@repository_path / "2017-10-25-sunny.txt").read)
   end
 
   test("cannot use with --autostash option") do
