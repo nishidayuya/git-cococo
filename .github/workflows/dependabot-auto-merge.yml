@@ -10,12 +10,43 @@ jobs:
   dependabot:
     runs-on: ubuntu-latest
     if: github.actor == 'dependabot[bot]'
+    timeout-minutes: 60
     steps:
       - name: Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@v3
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
+      # main has no required status checks, so "gh pr merge --auto" merges
+      # immediately. Wait for the other checks here instead.
+      # "gh pr checks --watch" cannot be used because it also waits for this
+      # job itself, which never finishes while waiting.
+      - name: Wait for other checks to pass
+        run: |
+          set -eu
+          # Give the push-triggered workflows time to register their checks.
+          sleep 60
+          while :; do
+            result=$(
+              gh pr view "$PR_URL" --json statusCheckRollup --jq '
+                [.statusCheckRollup[] | select(.workflowName != env.WORKFLOW_NAME)] as $checks
+                | if any($checks[]; .conclusion as $c | ["FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"] | index($c)) then "fail"
+                  elif ($checks | length) == 0 or any($checks[]; .status != "COMPLETED") then "pending"
+                  else "pass"
+                  end
+              '
+            )
+            echo "checks: $result"
+            case "$result" in
+              pass) exit 0 ;;
+              fail) exit 1 ;;
+            esac
+            sleep 30
+          done
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Enable auto-merge for Dependabot PRs
         run: gh pr merge --auto --merge "$PR_URL"
         env:
