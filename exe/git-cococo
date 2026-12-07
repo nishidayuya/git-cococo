@@ -61,9 +61,15 @@ escape_one_argument() {
   # This regexp is written with reference to Ruby's Shellwords.escape.
   # https://github.com/ruby/ruby/blob/v2_4_2/lib/shellwords.rb#L150
   #
-  # Difference between original regexp and this regexp is that
+  # Difference between original regexp and this pattern is that
   # linefeed("\n") is not included.
-  expr "$1" : '.*[^A-Za-z0-9_.,:/@-]' > /dev/null && need_quote=1
+  #
+  # Use "case" instead of "expr", because some "expr" implementations
+  # (e.g. the one on Ubuntu 26.04) do not match an argument that includes
+  # linefeed with the regexp.
+  case "$1" in
+    *[!A-Za-z0-9_.,:/@-]*) need_quote=1 ;;
+  esac
 
   test -z "$need_quote" || echo_n "'"
   escape_quote_argument "$1"
