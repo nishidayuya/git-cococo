@@ -1,7 +1,0 @@
-#!/bin/sh
-
-set -eu
-
-cat <<EOF
-registry.npmjs.org
-EOF
