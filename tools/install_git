@@ -22,7 +22,7 @@ then
 fi
 
 cd $(mktemp -d)
-wget https://mirrors.edge.kernel.org/pub/software/scm/git/git-$version.tar.xz
+wget https://cdn.kernel.org/pub/software/scm/git/git-$version.tar.xz
 tar xf git-$version.tar.xz
 cd git-$version
 mkdir -p $target
