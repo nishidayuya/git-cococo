@@ -1,7 +1,7 @@
 GEM
   remote: https://rubygems.org/
   specs:
-    debug (1.13.1)
+    debug (1.13.3)
       irb (~> 1.17)
       reline (>= 0.3.8)
     erb (6.1.0)
